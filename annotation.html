@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食品检测数据标注系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+        
+        .btn-success {
+            background: #52c41a;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #73d13d;
+        }
+        
+        .btn-info {
+            background: #13c2c2;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #36cfc9;
+        }
+        
+        .stats {
+            background: #e6f7ff;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .stats h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #1890ff;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #1890ff;
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .stat-card .detail {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .problem-stats {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+        
+        .problem-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 13px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #fafafa;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        tr:hover {
+            background: #fafafa;
+        }
+        
+        .img-preview {
+            max-width: 200px;
+            max-height: 150px;
+            object-fit: contain;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .img-preview:hover {
+            transform: scale(1.05);
+        }
+        
+        .segmented-images {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .segmented-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .segmented-item label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        .checkbox-item label {
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .progress {
+            margin: 10px 0;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍲 食品检测数据标注系统</h1>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="loadData()">加载数据</button>
+            <button class="btn btn-success" onclick="saveAnnotations()">保存标注结果</button>
+            <button class="btn btn-info" onclick="exportStatistics()">导出统计报告</button>
+            <div class="filter-group">
+                <label>筛选菜品:</label>
+                <select id="dishFilter" onchange="filterData()">
+                    <option value="all">全部</option>
+                    <option value="shiguo">石锅拌饭</option>
+                    <option value="feiniu">肥牛锅</option>
+                    <option value="niangaoji">年糕鸡</option>
+                </select>
+            </div>
+            <div class="progress" id="progress"></div>
+        </div>
+        
+        <div class="stats" id="stats" style="display: none;">
+            <h2>📊 数据统计</h2>
+            <div class="stats-grid" id="statsContent"></div>
+        </div>
+        
+        <div class="loading" id="loading">点击"加载数据"按钮开始</div>
+        
+        <table id="dataTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th style="width: 200px;">名称</th>
+                    <th style="width: 220px;">原始图像</th>
+                    <th style="width: 400px;">分割图像</th>
+                    <th>数据标注判断</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    
+    <div class="modal" id="imageModal" onclick="closeModal()">
+        <img id="modalImage" src="" alt="放大图片">
+    </div>
+    
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let annotations = {};
+        
+        const dishNames = {
+            'shiguo': '石锅拌饭',
+            'feiniu': '肥牛锅',
+            'niangaoji': '年糕鸡'
+        };
+        
+        const problemTypes = [
+            { id: 'incomplete', label: 'a.图片不完整（未漏出完整菜品）' },
+            { id: 'unclear', label: 'b.图片不清晰（移动中图像模糊）' },
+            { id: 'misidentify', label: 'c.误识别（非目标菜品）' },
+            { id: 'duplicate', label: 'd.重复检测（已有其他图像计入稽核）' }
+        ];
+        
+        // 加载已保存的标注
+        function loadSavedAnnotations() {
+            const saved = localStorage.getItem('foodAnnotations');
+            if (saved) {
+                try {
+                    annotations = JSON.parse(saved);
+                    console.log('已加载保存的标注数据');
+                } catch (e) {
+                    console.error('加载标注数据失败:', e);
+                }
+            }
+        }
+        
+        // 加载数据
+        async function loadData() {
+            const loading = document.getElementById('loading');
+            const progress = document.getElementById('progress');
+            loading.textContent = '正在加载数据...';
+            progress.textContent = '';
+            
+            try {
+                // 从data.json文件加载数据
+                const response = await fetch('data.json');
+                if (!response.ok) {
+                    throw new Error('无法加载data.json文件。请确保已运行generate_data.py脚本生成数据文件。');
+                }
+                
+                allData = await response.json();
+                filteredData = [...allData];
+                loadSavedAnnotations();
+                renderTable();
+                updateStatistics();
+                
+                document.getElementById('dataTable').style.display = 'table';
+                document.getElementById('stats').style.display = 'block';
+                loading.style.display = 'none';
+                progress.textContent = `加载完成！共 ${allData.length} 条数据`;
+                
+                console.log(`成功加载 ${allData.length} 条数据`);
+            } catch (error) {
+                loading.textContent = '加载失败: ' + error.message;
+                loading.style.color = '#ff4d4f';
+                console.error('加载数据时出错:', error);
+            }
+        }
+        
+        // 渲染表格
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            filteredData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                // 名称列
+                const nameCell = document.createElement('td');
+                nameCell.textContent = `${item.folder}/${item.imageId}`;
+                row.appendChild(nameCell);
+                
+                // 原始图像列
+                const originalCell = document.createElement('td');
+                const originalImg = document.createElement('img');
+                originalImg.src = item.originalImage;
+                originalImg.className = 'img-preview';
+                originalImg.onclick = () => showModal(item.originalImage);
+                originalCell.appendChild(originalImg);
+                row.appendChild(originalCell);
+                
+                // 分割图像列
+                const segmentedCell = document.createElement('td');
+                const segmentedDiv = document.createElement('div');
+                segmentedDiv.className = 'segmented-images';
+                
+                item.segmentedImages.forEach(seg => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'segmented-item';
+                    
+                    const img = document.createElement('img');
+                    img.src = seg.file;
+                    img.className = 'img-preview';
+                    img.onclick = () => showModal(seg.file);
+                    
+                    const label = document.createElement('label');
+                    label.textContent = dishNames[seg.type] || seg.type;
+                    
+                    itemDiv.appendChild(img);
+                    itemDiv.appendChild(label);
+                    segmentedDiv.appendChild(itemDiv);
+                });
+                
+                segmentedCell.appendChild(segmentedDiv);
+                row.appendChild(segmentedCell);
+                
+                // 标注判断列
+                const annotationCell = document.createElement('td');
+                item.segmentedImages.forEach(seg => {
+                    const checkboxGroup = document.createElement('div');
+                    checkboxGroup.className = 'checkbox-group';
+                    checkboxGroup.style.marginBottom = '15px';
+                    
+                    const fileLabel = document.createElement('div');
+                    fileLabel.style.fontWeight = 'bold';
+                    fileLabel.style.marginBottom = '5px';
+                    fileLabel.style.color = '#1890ff';
+                    fileLabel.textContent = seg.file.split('/').pop();
+                    checkboxGroup.appendChild(fileLabel);
+                    
+                    problemTypes.forEach(problem => {
+                        const checkboxItem = document.createElement('div');
+                        checkboxItem.className = 'checkbox-item';
+                        
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.id = `${seg.file}_${problem.id}`;
+                        checkbox.checked = annotations[seg.file]?.includes(problem.id) || false;
+                        checkbox.onchange = () => updateAnnotation(seg.file, problem.id, checkbox.checked);
+                        
+                        const label = document.createElement('label');
+                        label.htmlFor = checkbox.id;
+                        label.textContent = problem.label;
+                        
+                        checkboxItem.appendChild(checkbox);
+                        checkboxItem.appendChild(label);
+                        checkboxGroup.appendChild(checkboxItem);
+                    });
+                    
+                    annotationCell.appendChild(checkboxGroup);
+                });
+                
+                row.appendChild(annotationCell);
+                tbody.appendChild(row);
+            });
+        }
+        
+        // 更新标注
+        function updateAnnotation(file, problemId, checked) {
+            if (!annotations[file]) {
+                annotations[file] = [];
+            }
+            
+            if (checked) {
+                if (!annotations[file].includes(problemId)) {
+                    annotations[file].push(problemId);
+                }
+            } else {
+                annotations[file] = annotations[file].filter(p => p !== problemId);
+            }
+            
+            updateStatistics();
+        }
+        
+        // 更新统计
+        function updateStatistics() {
+            const stats = {
+                shiguo: { total: 0, problems: {} },
+                feiniu: { total: 0, problems: {} },
+                niangaoji: { total: 0, problems: {} }
+            };
+            
+            problemTypes.forEach(p => {
+                stats.shiguo.problems[p.id] = 0;
+                stats.feiniu.problems[p.id] = 0;
+                stats.niangaoji.problems[p.id] = 0;
+            });
+            
+            allData.forEach(item => {
+                item.segmentedImages.forEach(seg => {
+                    const type = seg.type;
+                    if (stats[type]) {
+                        stats[type].total++;
+                        
+                        if (annotations[seg.file]) {
+                            annotations[seg.file].forEach(problemId => {
+                                stats[type].problems[problemId]++;
+                            });
+                        }
+                    }
+                });
+            });
+            
+            renderStatistics(stats);
+        }
+        
+        // 渲染统计信息
+        function renderStatistics(stats) {
+            const statsContent = document.getElementById('statsContent');
+            statsContent.innerHTML = '';
+            
+            Object.keys(stats).forEach(type => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                
+                const title = document.createElement('h3');
+                title.textContent = dishNames[type];
+                card.appendChild(title);
+                
+                const number = document.createElement('div');
+                number.className = 'number';
+                number.textContent = stats[type].total;
+                card.appendChild(number);
+                
+                const detail = document.createElement('div');
+                detail.className = 'detail';
+                detail.textContent = '检测总数';
+                card.appendChild(detail);
+                
+                const problemStats = document.createElement('div');
+                problemStats.className = 'problem-stats';
+                
+                problemTypes.forEach(problem => {
+                    const count = stats[type].problems[problem.id];
+                    const percentage = stats[type].total > 0 
+                        ? ((count / stats[type].total) * 100).toFixed(1) 
+                        : 0;
+                    
+                    const problemItem = document.createElement('div');
+                    problemItem.className = 'problem-item';
+                    problemItem.innerHTML = `
+                        <span>${problem.label.split('.')[0]}</span>
+                        <span><strong>${count}</strong> (${percentage}%)</span>
+                    `;
+                    problemStats.appendChild(problemItem);
+                });
+                
+                card.appendChild(problemStats);
+                statsContent.appendChild(card);
+            });
+        }
+        
+        // 保存标注
+        function saveAnnotations() {
+            try {
+                localStorage.setItem('foodAnnotations', JSON.stringify(annotations));
+                
+                // 同时导出为JSON文件
+                const dataStr = JSON.stringify(annotations, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `annotations_${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+                
+                alert('标注数据已保存到本地存储和文件！');
+            } catch (error) {
+                alert('保存失败: ' + error.message);
+            }
+        }
+        
+        // 导出统计报告
+        function exportStatistics() {
+            const stats = {
+                shiguo: { total: 0, problems: {} },
+                feiniu: { total: 0, problems: {} },
+                niangaoji: { total: 0, problems: {} }
+            };
+            
+            problemTypes.forEach(p => {
+                stats.shiguo.problems[p.id] = 0;
+                stats.feiniu.problems[p.id] = 0;
+                stats.niangaoji.problems[p.id] = 0;
+            });
+            
+            allData.forEach(item => {
+                item.segmentedImages.forEach(seg => {
+                    const type = seg.type;
+                    if (stats[type]) {
+                        stats[type].total++;
+                        
+                        if (annotations[seg.file]) {
+                            annotations[seg.file].forEach(problemId => {
+                                stats[type].problems[problemId]++;
+                            });
+                        }
+                    }
+                });
+            });
+            
+            // 生成报告
+            let report = '食品检测数据标注统计报告\n';
+            report += '=' .repeat(50) + '\n';
+            report += `生成时间: ${new Date().toLocaleString('zh-CN')}\n\n`;
+            
+            Object.keys(stats).forEach(type => {
+                report += `【${dishNames[type]}】\n`;
+                report += `总数: ${stats[type].total}\n`;
+                
+                problemTypes.forEach(problem => {
+                    const count = stats[type].problems[problem.id];
+                    const percentage = stats[type].total > 0 
+                        ? ((count / stats[type].total) * 100).toFixed(1) 
+                        : 0;
+                    report += `${problem.label}: ${count} (${percentage}%)\n`;
+                });
+                
+                report += '\n';
+            });
+            
+            // 导出为文本文件
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `statistics_report_${new Date().toISOString().split('T')[0]}.txt`;
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            alert('统计报告已导出！');
+        }
+        
+        // 筛选数据
+        function filterData() {
+            const filter = document.getElementById('dishFilter').value;
+            
+            if (filter === 'all') {
+                filteredData = [...allData];
+            } else {
+                filteredData = allData.filter(item => {
+                    return item.segmentedImages.some(seg => seg.type === filter);
+                });
+            }
+            
+            renderTable();
+        }
+        
+        // 显示大图
+        function showModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            modalImage.src = imageSrc;
+            modal.classList.add('active');
+        }
+        
+        // 关闭大图
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            modal.classList.remove('active');
+        }
+        
+        // 页面加载时自动加载保存的标注
+        window.addEventListener('load', () => {
+            loadSavedAnnotations();
+        });
+    </script>
+</body>
+</html>
